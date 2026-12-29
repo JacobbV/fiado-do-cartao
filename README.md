@@ -20,6 +20,7 @@ Lanço "Roupa · Beatriz · R$ 150 · 3x" e o app calcula em qual fatura cai cad
 
 | Versão | Data | Mudanças |
 |---|---|---|
+| v2.2 | 29/12/2026 | Ajustes no iPhone: sem zoom acidental, campo de data dentro da tela e cabeçalho abaixo do relógio |
 | v2.1 | 26/10/2026 | Tela Sobre com créditos, licenças e histórico |
 | v2.0 | 25/10/2026 | Cobrança pelo WhatsApp, aviso de vencimento, Relatório, PWA |
 | v1.1 | 25/10/2026 | Login com Google e dados no Firebase |
