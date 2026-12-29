@@ -59,6 +59,8 @@ code{overflow-wrap:anywhere}
 .row:first-of-type{border-top:0}
 .row .grow{flex:1;min-width:0}
 .row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.cobrar{gap:8px}.row.cobrar .t{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+@media(max-width:374px){.row.cobrar{flex-wrap:wrap;justify-content:flex-end}.row.cobrar .grow{flex:1 1 55%}}
 .num{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--chip);color:var(--mut);margin-left:4px;vertical-align:1px}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}
@@ -113,6 +115,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .empty{text-align:center;color:var(--mut);padding:24px 8px}
 footer{max-width:960px;margin:8px auto 0;padding:0 16px 16px;color:var(--mut);font-size:12px}
 footer a{color:inherit}
+a.qyudev{color:#0e7490;font-weight:800;letter-spacing:.04em;text-decoration:none}
+@media (prefers-color-scheme: dark){a.qyudev{color:#22d3ee}}
 .hidden{display:none!important}
 #login{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px}
 #login.hidden{display:none}
@@ -145,7 +149,7 @@ footer a{color:inherit}
 </main>
 
 <footer id="creditos">
-  Fiado do Cartão <span class="versao"></span> · por Jacó · usa Firebase, Chart.js e WhatsApp ·
+  Fiado do Cartão <span class="versao"></span> · Desenvolvido por <a class="qyudev" href="https://jacobbv.github.io" target="_blank" rel="noopener">QYUDEV.</a> · usa Firebase, Chart.js e WhatsApp ·
   <a href="#" onclick="irPara('sobre');return false">Sobre, créditos e licenças</a>
 </footer>
 
@@ -168,7 +172,7 @@ footer a{color:inherit}
 <script>
 /* ========= Estado ========= */
 const LS_KEY = 'fiado-do-cartao-v1';
-const APP_VERSAO = 'v2.2';
+const APP_VERSAO = 'v2.3';
 // O Safari do iPhone ignora user-scalable=no: o gesto de pinça é bloqueado aqui.
 document.addEventListener('gesturestart', e => e.preventDefault());
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -307,6 +311,7 @@ function renderResumo(){
   if(!configurado()) h += `<div class="banner"><b>Primeiro passo:</b> informe o dia de <b>fechamento</b> e de <b>vencimento</b> do cartão para o app saber em qual fatura cada compra cai. <button class="btn sm" onclick="irPara('config')">Configurar</button></div>`;
   if(!state.itens.length) h += `<div class="banner">Ainda não tem nada lançado. Use <b>Lançar</b> ou importe seu CSV em <b>⚙ Ajustes</b>.</div>`;
   h += avisoVencimento();
+  h += avisoBackup();
 
   h += `<div class="grid">
     <div class="stat hl"><div class="l">${configurado()?'Vence '+dataVenc(pf).slice(0,5):'Fatura '+nomeFat(pf)}</div><div class="v">${brl(vPf)}</div></div>
@@ -323,9 +328,10 @@ function renderResumo(){
   if(!lista.length) h += `<div class="empty">Ninguém deve nada nessa fatura 🎉</div>`;
   lista.forEach(([n,v])=>{
     const atr = soma(atras.filter(i=>i.pessoa===n));
-    h += `<div class="row click" onclick="abrirExtrato('${esc(n).replace(/'/g,"\\'")}')"><span class="dot" style="background:${corDe(n)}"></span>
+    h += `<div class="row click cobrar" onclick="abrirExtrato('${esc(n).replace(/'/g,"\\'")}')"><span class="dot" style="background:${corDe(n)}"></span>
       <div class="grow t">${esc(n)}${atr>0?`<span class="chip bad">${brl(atr)} atrasado</span>`:''}</div><div class="num">${brl(v)}</div>
-      <button class="btn sec sm" title="Cobrar no WhatsApp" onclick="event.stopPropagation();dlgCobrar('${esc(n).replace(/'/g,"\\'")}')">${ICONE_MSG}</button></div>`;
+      <button class="btn sec sm" title="Cobrar no WhatsApp" onclick="event.stopPropagation();dlgCobrar('${esc(n).replace(/'/g,"\\'")}')">${ICONE_MSG}</button>
+      <button class="btn sm" onclick="event.stopPropagation();receberAgora('${esc(n).replace(/'/g,"\\'")}')">Recebi</button></div>`;
   });
   h += `</div>`;
 
@@ -354,6 +360,18 @@ function avisoVencimento(){
   if(dias <= 7) return `<div class="banner ${dias<=3?'alerta':''}">🔔 A fatura de <b>${nomeFat(pf)}</b> ${quando}. Falta receber <b>${brl(falta)}</b>. ${botao}</div>`;
   return '';
 }
+
+/* Lembrete: mais de 30 dias sem baixar backup */
+function diasDesde(iso){ return Math.round((Date.parse(hojeISO()) - Date.parse(iso)) / 864e5); }
+function avisoBackup(){
+  const c = state.config;
+  if(!state.itens.length) return '';
+  if(c.ultimoBackup && diasDesde(c.ultimoBackup) < 30) return '';
+  if(c.backupAdiado && diasDesde(c.backupAdiado) < 7) return '';
+  const quando = c.ultimoBackup ? `O último backup foi há <b>${diasDesde(c.ultimoBackup)} dias</b>.` : 'Você ainda não baixou um backup.';
+  return `<div class="banner">💾 ${quando} <button class="btn sm" onclick="exportarJSON()">Baixar backup</button> <button class="btn sec sm" onclick="adiarBackup()">Depois</button></div>`;
+}
+function adiarBackup(){ state.config.backupAdiado = hojeISO(); salvar(); }
 
 function desenharGrafico(){
   if(chart){ chart.destroy(); chart = null; }
@@ -412,13 +430,22 @@ function renderFaturas(){
   el.innerHTML = h;
 }
 function togglePago(id){ const i = state.itens.find(x=>x.id===id); if(!i) return; i.pago = !i.pago; salvar(); }
-function receberFatura(nome){
-  const its = state.itens.filter(i=>i.fatura===faturaSel && i.pessoa===nome && !i.pago);
+function receber(nome, its, rotulo){
+  if(!its.length) return;
   const v = soma(its);
-  if(!confirm(`Registrar que ${nome} pagou ${brl(v)} da fatura ${nomeFat(faturaSel)}?`)) return;
+  if(!confirm(`Registrar que ${nome} pagou ${brl(v)} ${rotulo}?`)) return;
   its.forEach(i=>i.pago=true);
-  state.pagamentos.push({ id:uid(), pessoa:nome, valor:v, data:hojeISO(), obs:'Fatura '+nomeFat(faturaSel) });
+  state.pagamentos.push({ id:uid(), pessoa:nome, valor:v, data:hojeISO(), obs:rotulo.replace(/^da f/,'F') });
   salvar('Pagamento registrado');
+}
+function receberFatura(nome){
+  receber(nome, state.itens.filter(i=>i.fatura===faturaSel && i.pessoa===nome && !i.pago), 'da fatura '+nomeFat(faturaSel));
+}
+/* Resumo: baixa a próxima fatura junto com o que estiver atrasado */
+function receberAgora(nome){
+  const pf = proximaFatura();
+  const its = state.itens.filter(i=>i.fatura<=pf && i.pessoa===nome && !i.pago);
+  receber(nome, its, 'da fatura '+nomeFat(pf)+(its.some(i=>i.fatura<pf)?' e atrasados':''));
 }
 
 /* ========= Lançar ========= */
@@ -430,6 +457,8 @@ function renderLancar(){
   <form id="fLanc" autocomplete="off">
     <label class="f"><span>Quem comprou</span><input type="text" name="pessoa" list="dlPessoas" required placeholder="Ex.: Beatriz"></label>
     <datalist id="dlPessoas"></datalist>
+    <label class="f"><span>Dividir com (opcional)</span><input type="text" name="outra" list="dlPessoas" placeholder="Deixe vazio se não for dividir"></label>
+    <div class="seg hidden" id="segDiv"><button type="button" data-d="meio">Meio a meio</button><button type="button" data-d="alternar">Alternar parcelas</button></div>
     <label class="f"><span>O que foi</span><input type="text" name="descricao" required placeholder="Ex.: Roupa"></label>
     <div class="two">
       <label class="f"><span>Valor total (R$)</span><input type="text" name="valor" inputmode="decimal" required placeholder="150,00"></label>
@@ -446,8 +475,23 @@ function renderLancar(){
   if(!configurado()) modoLanc = 'mes';
   f.querySelectorAll('#segModo button').forEach(b=>b.onclick=()=>{ modoLanc=b.dataset.m; preview(); });
   f.addEventListener('input', preview);
+  f.querySelectorAll('#segDiv button').forEach(b=>b.onclick=()=>{ modoDiv=b.dataset.d; preview(); });
   f.onsubmit = e=>{ e.preventDefault(); lancar(); };
   preview();
+}
+let modoDiv = 'meio';
+/* Monta as parcelas de uma compra, com ou sem divisão entre duas pessoas.
+   meio: cada parcela é partida em duas (o centavo que sobra reveza).
+   alternar: parcelas ímpares ficam com quem comprou e pares com a outra pessoa. */
+function partesDaCompra(total, n, pessoa, outra, modo){
+  const out = [];
+  dividir(total,n).forEach((valor,k)=>{
+    if(!outra) out.push({ k, pessoa, valor });
+    else if(modo==='alternar') out.push({ k, pessoa: k%2 ? outra : pessoa, valor });
+    else { const [menor,maior] = dividir(valor,2);
+      out.push({ k, pessoa, valor: k%2 ? menor : maior }, { k, pessoa: outra, valor: k%2 ? maior : menor }); }
+  });
+  return out.filter(p=>p.valor>0);
 }
 function calcLanc(){
   const f = document.getElementById('fLanc');
@@ -471,10 +515,18 @@ function preview(){
   document.getElementById('wData').classList.toggle('hidden',modoLanc!=='data');
   document.getElementById('wMes').classList.toggle('hidden',modoLanc!=='mes');
   const { v, n, primeira, expl } = calcLanc();
+  const pessoa = f.pessoa.value.trim(), outra = f.outra.value.trim();
+  document.getElementById('segDiv').classList.toggle('hidden',!outra);
+  f.querySelectorAll('#segDiv button').forEach(b=>b.classList.toggle('on',b.dataset.d===modoDiv));
   let h = '';
   if(v>0){ const ps = dividir(v,n); h += n>1 ? `<b>${n}x de ${brl(ps[0])}</b>${ps[n-1]!==ps[0]?` (última ${brl(ps[n-1])})`:''}` : `<b>À vista: ${brl(v)}</b>`; }
   if(primeira){ h += `${h?'<br>':''}1ª parcela na fatura de <b>${nomeFat(primeira)}</b>${configurado()?` (vence ${dataVenc(primeira)})`:''}`;
     if(n>1) h += `, última em <b>${nomeFat(addMes(primeira,n-1))}</b>`; }
+  if(outra && v>0){
+    const partes = partesDaCompra(v, n, pessoa||'Quem comprou', outra, modoDiv);
+    [pessoa||'Quem comprou', outra].forEach(q=>{ const ps = partes.filter(p=>p.pessoa===q);
+      h += `<br>${esc(q)}: <b>${brl(soma(ps))}</b> em ${ps.length} parcela(s)`; });
+  }
   if(expl) h += `<div class="muted small" style="margin-top:4px">${expl}</div>`;
   document.getElementById('prev').innerHTML = h || '<span class="muted">Preencha os campos para ver em qual fatura cai.</span>';
 }
@@ -483,10 +535,13 @@ function lancar(){
   const pessoa = f.pessoa.value.trim(), descricao = f.descricao.value.trim();
   if(!pessoa || !descricao || v<=0){ toast('Preencha pessoa, descrição e valor.'); return; }
   if(!primeira){ toast('Escolha a data da compra ou o mês da 1ª fatura.'); return; }
-  const grupo = uid(), ps = dividir(v,n);
-  ps.forEach((val,k)=>state.itens.push({ id:uid(), grupo, pessoa, descricao, valor:val, fatura:addMes(primeira,k), parcela:`${k+1}/${n}`, pago:false }));
-  f.descricao.value = ''; f.valor.value = ''; f.parcelas.value = 1;
-  salvar(`Lançado: ${descricao} para ${pessoa}`);
+  const outra = f.outra.value.trim();
+  if(outra && outra.toLowerCase()===pessoa.toLowerCase()){ toast('Escolha duas pessoas diferentes para dividir.'); return; }
+  const grupo = uid();
+  partesDaCompra(v,n,pessoa,outra,modoDiv).forEach(p=>state.itens.push({ id:uid(), grupo, pessoa:p.pessoa, descricao, valor:p.valor, fatura:addMes(primeira,p.k), parcela:`${p.k+1}/${n}`, pago:false }));
+  f.outra.value = ''; f.descricao.value = ''; f.valor.value = ''; f.parcelas.value = 1;
+  salvar(`Lançado: ${descricao} para ${pessoa}${outra?' e '+outra:''}`);
+  preview();
 }
 
 /* ========= Pessoas ========= */
@@ -588,6 +643,7 @@ const CREDITOS = [
     url:'https://pages.github.com/', fonte:'GitHub' }
 ];
 const HISTORICO = [
+  ['v2.3','29/12/2026','Dividir compra entre duas pessoas, botão Recebi no Resumo, lembrete de backup e crédito QYUDEV.'],
   ['v2.2','29/12/2026','Ajustes no iPhone: sem zoom acidental, campo de data dentro da tela e cabeçalho abaixo do relógio.'],
   ['v2.1','26/10/2026','Tela Sobre com créditos, licenças e histórico.'],
   ['v2.0','25/10/2026','Cobrança pelo WhatsApp, aviso de vencimento, aba Relatório e app instalável (PWA).'],
@@ -607,6 +663,7 @@ function renderSobre(){
   </div>
 
   <div class="card"><h2>Autor</h2>
+    <p style="margin:0 0 8px">Desenvolvido por <a class="qyudev" href="https://jacobbv.github.io" target="_blank" rel="noopener">QYUDEV.</a></p>
     <div class="row" style="border:0;padding-top:0"><div class="grow"><b>Rameson Jacó</b> (Jacó)<div class="muted small">Catolé do Rocha · PB</div></div></div>
     <div class="actions">${'<a class="btn sec sm" style="text-decoration:none" href="https://github.com/JacobbV" target="_blank" rel="noopener">GitHub @JacobbV</a>'}
       <a class="btn sec sm" style="text-decoration:none" href="https://github.com/JacobbV/fiado-do-cartao" target="_blank" rel="noopener">Código-fonte</a></div>
@@ -814,7 +871,11 @@ function baixar(nome, conteudo, tipo){
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([conteudo],{type:tipo})); a.download = nome;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
 }
-function exportarJSON(){ baixar(`fiado-backup-${hojeISO()}.json`, JSON.stringify(state,null,2), 'application/json'); }
+function exportarJSON(){
+  state.config.ultimoBackup = hojeISO();
+  baixar(`fiado-backup-${hojeISO()}.json`, JSON.stringify(state,null,2), 'application/json');
+  salvar('Backup gerado');
+}
 function exportarCSV(){
   const q = s => /[;"\n]/.test(s) ? `"${String(s).replace(/"/g,'""')}"` : s;
   const linhas = ['data;pessoa;descricao;valor;parcela;status'];

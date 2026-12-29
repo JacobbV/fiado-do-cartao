@@ -12,6 +12,8 @@ Lanço "Roupa · Beatriz · R$ 150 · 3x" e o app calcula em qual fatura cai cad
 - **Lançar**: à vista ou parcelado, pela data da compra (fatura calculada sozinha) ou escolhendo a 1ª fatura.
 - **Pessoas**: saldo, extrato, histórico de pagamentos, baixa automática das parcelas mais antigas.
 - **Relatório**: total do ano, média por fatura, quem mais usou, recebido no ano, ranking e tabela pessoa × fatura.
+- **Dividir compra**: entre duas pessoas, meio a meio ou alternando parcelas.
+- **Recebi no Resumo** e lembrete de backup a cada 30 dias.
 - **Ajustes**: fechamento/vencimento, chave Pix, importar/exportar CSV, backup JSON, conta.
 - **App instalável (PWA)**: ícone próprio na tela inicial e abre em tela cheia, mesmo com internet fraca.
 - **Sobre**: versão, autor, como funciona, privacidade, créditos com licenças e histórico de versões (⚙ Ajustes → Sobre o app, ou link no rodapé).
@@ -20,6 +22,7 @@ Lanço "Roupa · Beatriz · R$ 150 · 3x" e o app calcula em qual fatura cai cad
 
 | Versão | Data | Mudanças |
 |---|---|---|
+| v2.3 | 29/12/2026 | Dividir compra, Recebi no Resumo, lembrete de backup e crédito QYUDEV |
 | v2.2 | 29/12/2026 | Ajustes no iPhone: sem zoom acidental, campo de data dentro da tela e cabeçalho abaixo do relógio |
 | v2.1 | 26/10/2026 | Tela Sobre com créditos, licenças e histórico |
 | v2.0 | 25/10/2026 | Cobrança pelo WhatsApp, aviso de vencimento, Relatório, PWA |
